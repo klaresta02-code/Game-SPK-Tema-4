@@ -3,98 +3,248 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Database Mission - Kelompok 5 PTI 2025A</title>
+  <title>Database Mission — Kelompok 5 PTI 2025A</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Background animasi partikel -->
   <div class="bg-glow bg-glow-1"></div>
   <div class="bg-glow bg-glow-2"></div>
+  <div id="toast" class="toast" aria-live="polite"></div>
 
   <div class="container">
+    <!-- HEADER -->
     <header class="header">
       <div class="brand">
-        <div class="logo-box">🗄️</div>
+        <div class="logo-box" aria-hidden="true">🗄️</div>
         <div>
           <h1>Database Mission</h1>
           <div class="subtitle">Kelompok 5 • PTI 2025A • Tema No. 4 (Basis Data)</div>
         </div>
       </div>
+
       <div class="header-actions">
-        <button id="soundBtn" class="btn-secondary" onclick="toggleSound()">🔊 Suara: ON</button>
-        <button class="btn-danger" onclick="resetGame()">🔄 Reset</button>
+        <div id="sessionTimerWrap" class="session-timer" hidden>
+          <span class="st-label">SISA WAKTU</span>
+          <span id="sessionTimerVal" class="st-val">35:00</span>
+          <button id="pauseSessionBtn" class="icon-btn" title="Jeda/Lanjut timer sesi" onclick="toggleSessionPause()">⏸️</button>
+        </div>
+        <button class="btn-secondary" onclick="openGuideModal('rules')">📖 Panduan</button>
+        <a class="btn-secondary btn-link" href="kartu.html" target="_blank" rel="noopener">🖨️ Kartu Cetak</a>
+        <button id="soundBtn" class="btn-secondary" onclick="toggleSound()">🔊 ON</button>
+        <button class="btn-danger" onclick="openSetupModal(true)">🔄 Setup / Reset</button>
       </div>
     </header>
 
+    <!-- PAPAN PERMAINAN (4 ZONA SERPENTINE) -->
     <main class="board-wrapper">
-      <div id="board" class="board"></div>
+      <div class="board-top-bar">
+        <div class="board-title-wrap">
+          <span class="board-badge">PAPAN 24 PETAK • 4 ZONA</span>
+          <span class="board-rule-hint">Jalur zig-zag (ular) dari START → FINISH</span>
+        </div>
+        <div id="deckCounter" class="deck-counters" aria-label="Sisa kartu di tiap tumpukan"></div>
+      </div>
+
+      <div id="board" class="board-zones"></div>
+
       <div class="legend">
+        <span><i class="dot start"></i> Start / Finish</span>
         <span><i class="dot easy"></i> Mudah (+10)</span>
         <span><i class="dot medium"></i> Sedang (+15)</span>
         <span><i class="dot case"></i> Kasus (+20)</span>
         <span><i class="dot upgrade"></i> Optimasi (+2)</span>
         <span><i class="dot overheat"></i> Deadlock (-2)</span>
+        <span class="legend-note">💡 Efek Optimasi/Deadlock tidak memicu petak tujuan lagi.</span>
       </div>
     </main>
 
+    <!-- SIDEBAR -->
     <aside class="sidebar">
       <section class="panel turn-panel">
         <div class="turn-label">GILIRAN SAAT INI</div>
-        <h2 id="turnName" class="turn-name">Tim 1</h2>
-        <div class="dice-stage">
-          <div id="diceBox" class="dice-box">🎲</div>
+        <h2 id="turnName" class="turn-name">Tim 1 (Biru)</h2>
+        <div id="spokespersonBadge" class="spokesperson-badge">
+          🎤 Juru Jawab: <strong id="spokespersonName">Anggota 1</strong>
         </div>
-        <button id="rollBtn" class="btn-primary" onclick="rollDice()">Lempar Dadu</button>
+
+        <div class="dice-stage">
+          <div id="diceBox" class="dice-box" aria-label="Dadu">
+            <span class="dice-idle">🎲</span>
+          </div>
+        </div>
+        <div id="turnHint" class="turn-hint">Lempar dadu untuk melangkah!</div>
+        <button id="rollBtn" class="btn-primary" onclick="rollDice()">🎲 Lempar Dadu</button>
       </section>
 
       <section class="panel">
-        <h3>Skor & Modul Database <span class="pill">Target: 6</span></h3>
+        <h3>
+          <span>Skor &amp; Modul Database</span>
+          <span class="pill">Target: 6</span>
+        </h3>
         <div id="teamsList"></div>
       </section>
 
       <section class="panel">
-        <h3>Log Aktivitas</h3>
+        <h3>
+          <span>Log Aktivitas</span>
+          <span id="turnCountPill" class="pill pill-muted">Putaran 1</span>
+        </h3>
         <div id="logBox" class="log"></div>
       </section>
     </aside>
   </div>
 
-  <!-- Modal Soal -->
+  <!-- MODAL SETUP PERMAINAN -->
+  <div id="setupModal" class="modal-backdrop">
+    <div class="modal modal-lg animate-pop">
+      <div class="modal-top-centered">
+        <div class="setup-logo">🗄️</div>
+        <h2>Persiapan Permainan — Database Mission</h2>
+        <p class="modal-desc">Sesuaikan tim, juru jawab bergantian, durasi diskusi, dan tentukan urutan bermain dengan lempar dadu.</p>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-group">
+          <label for="teamCountSelect">Jumlah Tim</label>
+          <select id="teamCountSelect" onchange="renderSetupTeams()">
+            <option value="2">2 Tim</option>
+            <option value="3">3 Tim</option>
+            <option value="4" selected>4 Tim (Sesuai Panduan)</option>
+          </select>
+        </div>
+
+        <div class="setup-group">
+          <label for="questionTimeSelect">Timer Diskusi per Soal</label>
+          <select id="questionTimeSelect">
+            <option value="20">20 detik (Cepat)</option>
+            <option value="30" selected>30 detik (Sesuai Panduan)</option>
+            <option value="45">45 detik (Santai)</option>
+            <option value="60">60 detik (Diskusi Panjang)</option>
+          </select>
+        </div>
+
+        <div class="setup-group">
+          <label for="sessionTimeSelect">Timer Sesi Kelas</label>
+          <select id="sessionTimeSelect">
+            <option value="0">Tanpa Batas Waktu</option>
+            <option value="15">15 menit (Demo Singkat)</option>
+            <option value="35" selected>35 menit (Sesuai Panduan)</option>
+            <option value="45">45 menit</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setup-teams-wrap">
+        <div class="setup-section-label">Daftar Tim &amp; Anggota (pisahkan nama anggota dengan koma untuk rotasi juru jawab)</div>
+        <div id="setupTeamsList" class="setup-teams-list"></div>
+      </div>
+
+      <div id="orderRollBox" class="order-roll-box">
+        <div class="order-roll-header">
+          <span>🎲 Penentuan Urutan Bermain</span>
+          <button type="button" class="btn-secondary btn-sm" onclick="rollTurnOrder()">Lempar Dadu Semua Tim</button>
+        </div>
+        <div id="orderRollResults" class="order-roll-results">
+          <span class="muted-sm">Klik tombol di samping agar angka dadu tertinggi bermain lebih dulu, atau langsung mulai sesuai urutan tim.</span>
+        </div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button id="cancelSetupBtn" type="button" class="btn-secondary" onclick="closeSetupModal()" hidden>Batal</button>
+        <button type="button" class="btn-primary" onclick="startFromSetup()">🚀 Mulai Permainan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SOAL & FEEDBACK -->
   <div id="questionModal" class="modal-backdrop">
-    <div class="modal animate-pop">
+    <div class="modal modal-q animate-pop">
       <div class="modal-header">
-        <span id="qBadge" class="badge-lg">MUDAH</span>
+        <div class="q-badges">
+          <span id="qBadge" class="badge-lg">MUDAH (+10)</span>
+          <span id="qCode" class="card-code">M-01</span>
+          <span id="qTopic" class="topic-tag">Tabel</span>
+        </div>
         <span id="timerDisplay" class="timer">30s</span>
       </div>
+
+      <div class="q-team-strip">
+        <span id="qTeamTurn">Giliran Tim 1</span>
+        <span id="qSpokesperson">🎤 Juru Jawab: Anggota 1</span>
+      </div>
+
       <div class="timer-bar-wrap">
         <div id="timerBar" class="timer-bar"></div>
       </div>
+
       <h3 id="qText" class="q-text">Pertanyaan...</h3>
+      <pre id="qSnippet" class="sql-snippet" hidden></pre>
+
       <div id="qOptions" class="options"></div>
+
+      <!-- Feedback Box setelah menjawab / waktu habis -->
+      <div id="qFeedback" class="feedback-box" hidden>
+        <div id="fbTitle" class="fb-title"></div>
+        <p id="fbExp" class="fb-exp"></p>
+        <button id="fbNextBtn" class="btn-primary" onclick="continueAfterFeedback()">Lanjutkan</button>
+      </div>
     </div>
   </div>
 
-  <!-- Modal Pilih Komponen -->
+  <!-- MODAL PILIH MODUL DATABASE -->
   <div id="partModal" class="modal-backdrop">
     <div class="modal animate-pop">
       <div class="modal-icon">🎉</div>
-      <h3 style="text-align:center;">Jawaban Benar!</h3>
-      <p id="partDesc" class="modal-desc">Pilih 1 modul database untuk tim kamu:</p>
-      <div id="partOptions" class="options"></div>
+      <h3 class="center-text">Jawaban Benar!</h3>
+      <p id="partDesc" class="modal-desc">Pilih 1 modul database yang belum dimiliki tim kamu:</p>
+      <div id="partOptions" class="module-grid"></div>
     </div>
   </div>
 
-  <!-- Modal Kemenangan -->
+  <!-- MODAL PANDUAN, STRATEGI & KUNCI JAWABAN -->
+  <div id="guideModal" class="modal-backdrop">
+    <div class="modal modal-xl animate-pop">
+      <div class="modal-header">
+        <h2 style="margin:0; font-size:20px;">📖 Buku Panduan &amp; Strategi Pembelajaran</h2>
+        <button class="icon-btn" onclick="closeGuideModal()" aria-label="Tutup">✖</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="rules" onclick="switchGuideTab('rules')">Aturan Main</button>
+        <button class="tab-btn" data-tab="strategy" onclick="switchGuideTab('strategy')">Strategi UAS</button>
+        <button class="tab-btn" data-tab="key" onclick="switchGuideTab('key')">Kunci Jawaban (30)</button>
+        <button class="tab-btn" data-tab="about" onclick="switchGuideTab('about')">Identitas Kelompok</button>
+      </div>
+
+      <div id="guideTabContent" class="tab-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL KEMENANGAN & REFLEKSI -->
   <div id="winModal" class="modal-backdrop">
-    <div class="modal animate-pop" style="text-align:center;">
-      <div style="font-size:56px; margin-bottom:10px;">🏆</div>
-      <h2 id="winTitle">Permainan Selesai!</h2>
-      <p id="winDesc" class="modal-desc"></p>
-      <button class="btn-primary" onclick="resetGame()" style="margin-top:16px;">Main Lagi</button>
+    <div class="modal modal-lg animate-pop">
+      <div class="modal-top-centered">
+        <div class="win-trophy">🏆</div>
+        <h2 id="winTitle">Permainan Selesai!</h2>
+        <p id="winDesc" class="modal-desc"></p>
+      </div>
+
+      <div id="leaderboard" class="leaderboard"></div>
+
+      <div id="reviewWrap" class="review-wrap" hidden>
+        <h4>📝 Soal Sulit untuk Diskusi &amp; Refleksi</h4>
+        <div id="reviewList" class="review-list"></div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button class="btn-secondary" onclick="openSetupModal(false)">⚙️ Ubah Tim &amp; Pengaturan</button>
+        <button class="btn-primary" onclick="replaySameTeams()">🔄 Main Lagi</button>
+      </div>
     </div>
   </div>
 
   <canvas id="confettiCanvas"></canvas>
+  <script src="data.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

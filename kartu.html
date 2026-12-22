@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kartu Siap Cetak — Database Mission (Kelompok 5)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #0f172a; padding: 18px; }
+    .toolbar {
+      max-width: 960px;
+      margin: 0 auto 18px;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px 18px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar h1 { margin: 0; font-size: 18px; }
+    .toolbar p { margin: 2px 0 0; font-size: 12.5px; color: #94a3b8; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, a.btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700;
+      font-size: 13px; cursor: pointer; text-decoration: none;
+      background: #0ea5e9; color: #fff;
+    }
+    a.btn.alt, button.alt { background: #334155; color: #f8fafc; }
+    .section-title {
+      max-width: 960px;
+      margin: 22px auto 10px;
+      color: #e2e8f0;
+      font-size: 16px;
+      font-weight: 800;
+      border-left: 4px solid #38bdf8;
+      padding-left: 10px;
+    }
+    .sheet {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .card {
+      background: #fff;
+      border: 2px dashed #64748b;
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 225px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card.easy { border-top: 8px solid #16a34a; }
+    .card.medium { border-top: 8px solid #ca8a04; }
+    .card.case { border-top: 8px solid #dc2626; }
+    .card.module { border-top: 8px solid #0284c7; min-height: 150px; background: #f0f9ff; }
+    .card.back {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      border: 2px solid #38bdf8;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 150px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 5px; color: #fff;
+      letter-spacing: 0.4px;
+    }
+    .badge.easy { background: #16a34a; }
+    .badge.medium { background: #ca8a04; }
+    .badge.case { background: #dc2626; }
+    .code {
+      font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 5px;
+      background: #e2e8f0; color: #0f172a;
+    }
+    .topic { font-size: 10.5px; color: #475569; font-weight: 700; margin-bottom: 4px; }
+    .q-text { font-size: 12px; font-weight: 700; line-height: 1.38; margin-bottom: 6px; }
+    .snippet {
+      background: #0f172a; color: #7dd3fc; padding: 5px 7px; border-radius: 5px;
+      font-family: Consolas, monospace; font-size: 9.5px; white-space: pre-wrap; margin-bottom: 6px;
+    }
+    .opts { margin: 0; padding-left: 16px; font-size: 10.5px; line-height: 1.35; color: #1e293b; }
+    .card-foot {
+      margin-top: 8px;
+      padding-top: 5px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .mod-icon { font-size: 32px; margin-bottom: 4px; }
+    .mod-name { font-size: 15px; font-weight: 900; color: #0c4a6e; }
+    .mod-desc { font-size: 11px; color: #334155; margin-top: 4px; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .section-title { color: #0f172a; margin: 14px 0 8px; }
+      .sheet { max-width: 100%; gap: 8px; }
+      .page-break { page-break-before: always; break-before: page; }
+    }
+    @media (max-width: 760px) {
+      .sheet { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <h1>🖨️ Kartu Siap Cetak — Database Mission (Kelompok 5)</h1>
+      <p>30 Kartu Soal (12 Mudah, 12 Sedang, 6 Kasus) + 24 Kartu Modul Database (4 Set × 6 Modul) • Ukuran ideal Art Carton A4</p>
+    </div>
+    <div class="actions">
+      <a class="btn alt" href="index.html">← Kembali ke Game</a>
+      <button onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    </div>
+  </div>
+
+  <div class="section-title">1. Kartu Soal &amp; Tantangan (30 Kartu — Tampak Depan)</div>
+  <div id="questionSheet" class="sheet"></div>
+
+  <div class="section-title page-break">2. Kartu Modul Database (4 Set × 6 Modul = 24 Kartu)</div>
+  <div id="moduleSheet" class="sheet"></div>
+
+  <div class="section-title page-break">3. Desain Belakang Kartu (Opsional Cetak Bolak-Balik)</div>
+  <div id="backSheet" class="sheet"></div>
+
+  <script src="data.js"></script>
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    const qSheet = document.getElementById("questionSheet");
+    const levels = [
+      { key: "easy", label: "MUDAH • +10", items: QUESTIONS.easy },
+      { key: "medium", label: "SEDANG • +15", items: QUESTIONS.medium },
+      { key: "case", label: "KASUS • +20", items: QUESTIONS.case }
+    ];
+    const letters = ["A", "B", "C", "D"];
+
+    levels.forEach(lvl => {
+      lvl.items.forEach(it => {
+        const div = document.createElement("div");
+        div.className = `card ${lvl.key}`;
+        div.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="badge ${lvl.key}">${lvl.label}</span>
+              <span class="code">${esc(it.code)}</span>
+            </div>
+            <div class="topic">Topik: ${esc(it.topic)}</div>
+            <div class="q-text">${esc(it.q)}</div>
+            ${it.snippet ? `<div class="snippet">${esc(it.snippet)}</div>` : ""}
+            <ol class="opts" type="A">
+              ${it.o.map(o => `<li>${esc(o)}</li>`).join("")}
+            </ol>
+          </div>
+          <div class="card-foot">
+            <span>Database Mission</span>
+            <span>K5 • PTI 2025A</span>
+          </div>
+        `;
+        qSheet.appendChild(div);
+      });
+    });
+
+    const mSheet = document.getElementById("moduleSheet");
+    for (let setNum = 1; setNum <= 4; setNum++) {
+      COMPONENTS.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "card module";
+        div.innerHTML = `
+          <div class="card-top">
+            <span class="badge" style="background:#0284c7;">MODUL TIM #${setNum}</span>
+            <span class="code">${esc(c.id.toUpperCase())}</span>
+          </div>
+          <div style="text-align:center; padding:8px 0;">
+            <div class="mod-icon">${c.icon}</div>
+            <div class="mod-name">${esc(c.name)}</div>
+            <div class="mod-desc">${esc(c.desc)}</div>
+          </div>
+          <div class="card-foot">
+            <span>Kumpulkan 6 Modul</span>
+            <span>Database Mission</span>
+          </div>
+        `;
+        mSheet.appendChild(div);
+      });
+    }
+
+    const bSheet = document.getElementById("backSheet");
+    const backs = [
+      { title: "KARTU MUDAH", sub: "+10 Poin • 1 Modul", color: "#16a34a" },
+      { title: "KARTU MUDAH", sub: "+10 Poin • 1 Modul", color: "#16a34a" },
+      { title: "KARTU SEDANG", sub: "+15 Poin • 1 Modul", color: "#ca8a04" },
+      { title: "KARTU SEDANG", sub: "+15 Poin • 1 Modul", color: "#ca8a04" },
+      { title: "KARTU KASUS", sub: "+20 Poin • 1 Modul", color: "#dc2626" },
+      { title: "KARTU MODUL", sub: "6 Modul Basis Data", color: "#0284c7" }
+    ];
+    backs.forEach(b => {
+      const div = document.createElement("div");
+      div.className = "card back";
+      div.style.borderColor = b.color;
+      div.innerHTML = `
+        <div style="font-size:28px; margin-bottom:6px;">🗄️</div>
+        <div style="font-size:15px; font-weight:900; letter-spacing:0.6px; color:${b.color};">${b.title}</div>
+        <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">${b.sub}</div>
+        <div style="font-size:10px; color:#94a3b8; margin-top:10px;">Database Mission • Kelompok 5 PTI 2025A</div>
+      `;
+      bSheet.appendChild(div);
+    });
+  </script>
+</body>
+</html>
