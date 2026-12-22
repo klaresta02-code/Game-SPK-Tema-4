@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Mission - Kelompok 5 PTI 2025A</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --easy: #22c55e;
+      --medium: #eab308;
+      --case: #ef4444;
+      --upgrade: #3b82f6;
+      --error: #334155;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    h1, h2, h3 { margin: 0 0 10px 0; }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .header { grid-column: 1 / -1; background: var(--card); padding: 16px 24px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155; }
+    .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid #334155; }
+    .tile {
+      border-radius: 8px; padding: 8px; min-height: 85px; display: flex; flex-direction: column;
+      justify-content: space-between; font-size: 12px; border: 2px solid rgba(255,255,255,0.1); position: relative;
+    }
+    .tile.start { background: #0ea5e9; color: #fff; font-weight: bold; }
+    .tile.finish { background: #a855f7; color: #fff; font-weight: bold; }
+    .tile.easy { background: rgba(34, 197, 94, 0.25); border-color: var(--easy); }
+    .tile.medium { background: rgba(234, 179, 8, 0.25); border-color: var(--medium); }
+    .tile.case { background: rgba(239, 68, 68, 0.25); border-color: var(--case); }
+    .tile.upgrade { background: rgba(59, 130, 246, 0.25); border-color: var(--upgrade); }
+    .tile.overheat { background: #020617; border-color: #475569; }
+    .pions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .pion { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; display: inline-block; }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .panel { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid #334155; }
+    .team-card { padding: 10px; border-radius: 8px; background: #0f172a; margin-bottom: 8px; border-left: 5px solid transparent; }
+    .team-card.active { outline: 2px solid var(--accent); background: #16233b; }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #334155; color: #cbd5e1; }
+    .badge.owned { background: #0284c7; color: #fff; }
+    button {
+      background: var(--accent); color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px;
+      font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+    .dice-box { font-size: 28px; font-weight: bold; text-align: center; margin: 10px 0; color: var(--accent); }
+    .log { font-size: 12px; color: var(--muted); max-height: 140px; overflow-y: auto; line-height: 1.5; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal { background: var(--card); max-width: 520px; width: 100%; padding: 24px; border-radius: 12px; border: 1px solid #475569; }
+    .timer { font-size: 18px; font-weight: bold; color: #facc15; float: right; }
+    .options { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .opt-btn { text-align: left; background: #0f172a; color: #f8fafc; border: 1px solid #334155; }
+    .opt-btn:hover { background: #1e3a5f; }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } .board { grid-template-columns: repeat(4, 1fr); } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>🗄️ Database Mission</h1>
+      <div style="font-size:13px; color:var(--muted);">Kelompok 5 • PTI 2025A • Tema No. 4 (Basis Data)</div>
+    </div>
+    <button onclick="resetGame()" style="background:#ef4444; color:#fff;">Reset Permainan</button>
+  </div>
+
+  <div>
+    <div id="board" class="board"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--easy)"></i> Mudah (+10 Poin)</span>
+      <span><i class="dot" style="background:var(--medium)"></i> Sedang (+15 Poin)</span>
+      <span><i class="dot" style="background:var(--case)"></i> Kasus (+20 Poin)</span>
+      <span><i class="dot" style="background:var(--upgrade)"></i> Optimasi (Maju +2)</span>
+      <span><i class="dot" style="background:#020617; border:1px solid #64748b"></i> Deadlock (Mundur -2)</span>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel">
+      <h3>Giliran: <span id="turnName" style="color:var(--accent);">Tim 1</span></h3>
+      <div class="dice-box" id="diceDisplay">🎲 -</div>
+      <button id="rollBtn" onclick="rollDice()" style="width:100%;">Lempar Dadu</button>
+    </div>
+
+    <div class="panel">
+      <h3>Skor & Modul Database (Target: 6)</h3>
+      <div id="teamsList"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Log Aktivitas</h3>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Soal -->
+<div id="questionModal" class="modal-backdrop">
+  <div class="modal">
+    <div>
+      <span id="qBadge" class="badge" style="font-size:12px; padding:4px 8px;">MUDAH</span>
+      <span id="timerDisplay" class="timer">30s</span>
+    </div>
+    <h3 id="qText" style="margin-top:14px;">Pertanyaan...</h3>
+    <div id="qOptions" class="options"></div>
+  </div>
+</div>
+
+<!-- Modal Pilih Komponen -->
+<div id="partModal" class="modal-backdrop">
+  <div class="modal">
+    <h3>✅ Jawaban Benar!</h3>
+    <p id="partDesc" style="color:var(--muted); font-size:14px;">Pilih 1 komponen database yang belum dimiliki tim:</p>
+    <div id="partOptions" class="options"></div>
+  </div>
+</div>
+
+<script>
+  const COMPONENTS = ["Tabel", "Primary Key", "Foreign Key", "Relasi (ERD)", "Query SQL", "Normalisasi"];
+
+  const BOARD_TILES = [
+    { type: "start", label: "START" },
+    { type: "easy", label: "Mudah" },
+    { type: "easy", label: "Mudah" },
+    { type: "upgrade", label: "Optimasi +2" },
+    { type: "medium", label: "Sedang" },
+    { type: "easy", label: "Mudah" },
+    { type: "overheat", label: "Deadlock -2" },
+    { type: "medium", label: "Sedang" },
+    { type: "case", label: "Kasus" },
+    { type: "easy", label: "Mudah" },
+    { type: "medium", label: "Sedang" },
+    { type: "upgrade", label: "Optimasi +2" },
+    { type: "case", label: "Kasus" },
+    { type: "easy", label: "Mudah" },
+    { type: "medium", label: "Sedang" },
+    { type: "overheat", label: "Deadlock -2" },
+    { type: "case", label: "Kasus" },
+    { type: "medium", label: "Sedang" },
+    { type: "easy", label: "Mudah" },
+    { type: "medium", label: "Sedang" },
+    { type: "case", label: "Kasus" },
+    { type: "easy", label: "Mudah" },
+    { type: "medium", label: "Sedang" },
+    { type: "finish", label: "FINISH" }
+  ];
+
+  const QUESTIONS = {
+    easy: [
+      { q: "Kumpulan data yang terorganisir dan disimpan secara elektronik disebut?", o: ["Basis Data (Database)", "Sistem Operasi", "Jaringan", "Compiler"], a: 0 },
+      { q: "Struktur utama dalam database relasional yang terdiri dari baris dan kolom adalah?", o: ["Tabel", "Folder", "Browser", "Slide"], a: 0 },
+      { q: "Satu baris data dalam sebuah tabel disebut juga?", o: ["Record / Tuple", "Field / Atribut", "Primary Key", "Index"], a: 0 },
+      { q: "Satu kolom dalam tabel yang menyatakan jenis data disebut?", o: ["Field / Atribut", "Record", "Schema", "Query"], a: 0 },
+      { q: "Perintah SQL untuk menampilkan data dari tabel adalah?", o: ["SELECT", "DELETE", "INSERT", "UPDATE"], a: 0 },
+      { q: "Perintah SQL untuk menambahkan data baru ke tabel adalah?", o: ["INSERT", "SELECT", "DROP", "ALTER"], a: 0 },
+      { q: "Software pengelola basis data seperti MySQL disebut?", o: ["DBMS", "IDE", "OS", "CMS"], a: 0 },
+      { q: "Tipe data yang cocok untuk menyimpan nama siswa adalah?", o: ["VARCHAR", "INT", "BOOLEAN", "DATE"], a: 0 }
+    ],
+    medium: [
+      { q: "Kunci unik yang mengidentifikasi setiap baris dalam satu tabel disebut?", o: ["Primary Key", "Foreign Key", "Secondary Key", "Unique Key"], a: 0 },
+      { q: "Kunci yang menghubungkan satu tabel dengan Primary Key di tabel lain adalah?", o: ["Foreign Key", "Primary Key", "Auto Increment", "Constraint"], a: 0 },
+      { q: "Perintah SQL untuk mengubah data yang sudah ada di tabel adalah?", o: ["UPDATE", "INSERT", "CREATE", "SHOW"], a: 0 },
+      { q: "Perintah SQL untuk menghapus seluruh struktur tabel secara permanen adalah?", o: ["DROP TABLE", "DELETE FROM", "TRUNCATE ROW", "REMOVE"], a: 0 },
+      { q: "Relasi antara 'Siswa' dan 'Kelas' (banyak siswa di satu kelas) adalah?", o: ["Many-to-One (N:1)", "One-to-One (1:1)", "Many-to-Many (M:N)", "Self Join"], a: 0 },
+      { q: "Diagram yang menggambarkan hubungan antar entitas dalam basis data disebut?", o: ["ERD", "Flowchart", "Use Case", "Topologi"], a: 0 },
+      { q: "Klausa SQL untuk memfilter hasil pencarian data adalah?", o: ["WHERE", "ORDER BY", "GROUP BY", "JOIN"], a: 0 },
+      { q: "Proses merapikan struktur tabel untuk mengurangi duplikasi data disebut?", o: ["Normalisasi", "Enkripsi", "Backup", "Hashing"], a: 0 }
+    ],
+    case: [
+      { q: "Kasus: Dua siswa memiliki NIS sama dan menyebabkan error. Kolom NIS seharusnya diberi aturan apa?", o: ["PRIMARY KEY", "NULL", "DEFAULT", "TEXT"], a: 0 },
+      { q: "Kasus: Kamu ingin menampilkan data siswa hanya dari kelas 'X TJKT'. Klausa apa yang wajib dipakai?", o: ["WHERE kelas = 'X TJKT'", "ORDER BY kelas", "DROP kelas", "INSERT kelas"], a: 0 },
+      { q: "Kasus: Ada data nilai di tabel Nilai tapi ID siswanya tidak ada di tabel Siswa. Fitur apa yang harus dipasang?", o: ["Foreign Key Constraint", "Auto Increment", "Varchar", "Backup"], a: 0 },
+      { q: "Kasus: Data alamat sekolah berulang-ulang di setiap baris transaksi. Solusi desain database terbaik adalah?", o: ["Normalisasi (pisah ke tabel sendiri)", "Hapus semua transaksi", "Ubah jadi tipe INT", "Biarkan saja"], a: 0 }
+    ]
+  };
+
+  let teams = [];
+  let currentTurn = 0;
+  let timerId = null;
+  let gameOver = false;
+
+  function initGame() {
+    teams = [
+      { name: "Tim 1 (Biru)", color: "#38bdf8", pos: 0, score: 0, parts: [] },
+      { name: "Tim 2 (Hijau)", color: "#4ade80", pos: 0, score: 0, parts: [] },
+      { name: "Tim 3 (Kuning)", color: "#facc15", pos: 0, score: 0, parts: [] },
+      { name: "Tim 4 (Merah)", color: "#f87171", pos: 0, score: 0, parts: [] }
+    ];
+    currentTurn = 0;
+    gameOver = false;
+    document.getElementById("logBox").innerHTML = "<div>Permainan dimulai! Lempar dadu untuk Tim 1.</div>";
+    document.getElementById("diceDisplay").textContent = "🎲 -";
+    document.getElementById("rollBtn").disabled = false;
+    render();
+  }
+
+  function addLog(msg) {
+    const box = document.getElementById("logBox");
+    box.innerHTML = `<div>• ${msg}</div>` + box.innerHTML;
+  }
+
+  function render() {
+    const board = document.getElementById("board");
+    board.innerHTML = "";
+    BOARD_TILES.forEach((tile, idx) => {
+      const div = document.createElement("div");
+      div.className = `tile ${tile.type}`;
+      div.innerHTML = `<div><strong>#${idx}</strong> ${tile.label}</div><div class="pions" id="pions-${idx}"></div>`;
+      board.appendChild(div);
+    });
+
+    teams.forEach(t => {
+      const pBox = document.getElementById(`pions-${t.pos}`);
+      if (pBox) {
+        const dot = document.createElement("span");
+        dot.className = "pion";
+        dot.style.background = t.color;
+        dot.title = t.name;
+        pBox.appendChild(dot);
+      }
+    });
+
+    document.getElementById("turnName").textContent = teams[currentTurn].name;
+    document.getElementById("turnName").style.color = teams[currentTurn].color;
+
+    const list = document.getElementById("teamsList");
+    list.innerHTML = "";
+    teams.forEach((t, i) => {
+      const card = document.createElement("div");
+      card.className = `team-card ${i === currentTurn ? "active" : ""}`;
+      card.style.borderLeftColor = t.color;
+      const badges = COMPONENTS.map(c => `<span class="badge ${t.parts.includes(c) ? "owned" : ""}">${c}</span>`).join("");
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <strong>${t.name}</strong>
+          <span>${t.score} pts | ${t.parts.length}/6 modul</span>
+        </div>
+        <div class="badges">${badges}</div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function rollDice() {
+    if (gameOver) return;
+    const roll = Math.floor(Math.random() * 6) + 1;
+    document.getElementById("diceDisplay").textContent = `🎲 ${roll}`;
+    document.getElementById("rollBtn").disabled = true;
+
+    const team = teams[currentTurn];
+    team.pos = Math.min(team.pos + roll, BOARD_TILES.length - 1);
+    addLog(`${team.name} melempar dadu ${roll} → Petak #${team.pos} (${BOARD_TILES[team.pos].label})`);
+    render();
+
+    const tile = BOARD_TILES[team.pos];
+    if (tile.type === "finish") {
+      endGame(team);
+    } else if (tile.type === "upgrade") {
+      team.pos = Math.min(team.pos + 2, BOARD_TILES.length - 1);
+      addLog(`${team.name} dapat Optimasi! Maju 2 petak ke #${team.pos}.`);
+      render();
+      if (team.pos === BOARD_TILES.length - 1) endGame(team);
+      else nextTurn();
+    } else if (tile.type === "overheat") {
+      team.pos = Math.max(team.pos - 2, 0);
+      addLog(`${team.name} kena Deadlock! Mundur 2 petak ke #${team.pos}.`);
+      render();
+      nextTurn();
+    } else if (["easy", "medium", "case"].includes(tile.type)) {
+      openQuestion(tile.type);
+    } else {
+      nextTurn();
+    }
+  }
+
+  function openQuestion(level) {
+    const pool = QUESTIONS[level];
+    const item = pool[Math.floor(Math.random() * pool.length)];
+    const pts = level === "easy" ? 10 : level === "medium" ? 15 : 20;
+
+    const badge = document.getElementById("qBadge");
+    badge.textContent = level === "easy" ? "MUDAH (+10)" : level === "medium" ? "SEDANG (+15)" : "KASUS (+20)";
+    badge.style.background = level === "easy" ? "var(--easy)" : level === "medium" ? "var(--medium)" : "var(--case)";
+    badge.style.color = "#0f172a";
+
+    document.getElementById("qText").textContent = item.q;
+    const optDiv = document.getElementById("qOptions");
+    optDiv.innerHTML = "";
+
+    item.o.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "opt-btn";
+      btn.textContent = opt;
+      btn.onclick = () => answerQuestion(idx === item.a, pts);
+      optDiv.appendChild(btn);
+    });
+
+    document.getElementById("questionModal").style.display = "flex";
+
+    let timeLeft = 30;
+    document.getElementById("timerDisplay").textContent = `${timeLeft}s`;
+    timerId = setInterval(() => {
+      timeLeft--;
+      document.getElementById("timerDisplay").textContent = `${timeLeft}s`;
+      if (timeLeft <= 0) {
+        clearInterval(timerId);
+        answerQuestion(false, pts, true);
+      }
+    }, 1000);
+  }
+
+  function answerQuestion(isCorrect, pts, timeout = false) {
+    clearInterval(timerId);
+    document.getElementById("questionModal").style.display = "none";
+    const team = teams[currentTurn];
+
+    if (isCorrect) {
+      team.score += pts;
+      addLog(`${team.name} menjawab BENAR (+${pts} poin)!`);
+      const missing = COMPONENTS.filter(c => !team.parts.includes(c));
+      if (missing.length > 0) {
+        openPartPicker(missing);
+      } else {
+        render();
+        nextTurn();
+      }
+    } else {
+      addLog(`${team.name} ${timeout ? "kehabisan waktu" : "menjawab SALAH"}.`);
+      nextTurn();
+    }
+  }
+
+  function openPartPicker(missing) {
+    const div = document.getElementById("partOptions");
+    div.innerHTML = "";
+    missing.forEach(part => {
+      const btn = document.createElement("button");
+      btn.className = "opt-btn";
+      btn.textContent = `+ Ambil Modul: ${part}`;
+      btn.onclick = () => {
+        teams[currentTurn].parts.push(part);
+        addLog(`${teams[currentTurn].name} mendapatkan modul ${part}.`);
+        document.getElementById("partModal").style.display = "none";
+        render();
+        nextTurn();
+      };
+      div.appendChild(btn);
+    });
+    document.getElementById("partModal").style.display = "flex";
+  }
+
+  function nextTurn() {
+    currentTurn = (currentTurn + 1) % teams.length;
+    document.getElementById("rollBtn").disabled = false;
+    render();
+  }
+
+  function endGame(finisher) {
+    gameOver = true;
+    document.getElementById("rollBtn").disabled = true;
+    let winner = finisher;
+    if (finisher.parts.length < 6) {
+      const sorted = [...teams].sort((a, b) => b.parts.length - a.parts.length || b.score - a.score);
+      winner = sorted[0];
+    }
+    addLog(`🏆 PERMAINAN SELESAI! Pemenangnya: ${winner.name} (${winner.parts.length} modul, ${winner.score} poin).`);
+    alert(`🏆 Permainan Selesai!\nPemenang: ${winner.name}\nModul: ${winner.parts.length}/6\nPoin: ${winner.score}`);
+  }
+
+  function resetGame() {
+    clearInterval(timerId);
+    document.getElementById("questionModal").style.display = "none";
+    document.getElementById("partModal").style.display = "none";
+    initGame();
+  }
+
+  initGame();
+</script>
+</body>
+</html>
