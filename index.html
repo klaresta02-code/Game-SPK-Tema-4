@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Mission - Kelompok 5 PTI 2025A</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Background animasi partikel -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-box">🗄️</div>
+        <div>
+          <h1>Database Mission</h1>
+          <div class="subtitle">Kelompok 5 • PTI 2025A • Tema No. 4 (Basis Data)</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="soundBtn" class="btn-secondary" onclick="toggleSound()">🔊 Suara: ON</button>
+        <button class="btn-danger" onclick="resetGame()">🔄 Reset</button>
+      </div>
+    </header>
+
+    <main class="board-wrapper">
+      <div id="board" class="board"></div>
+      <div class="legend">
+        <span><i class="dot easy"></i> Mudah (+10)</span>
+        <span><i class="dot medium"></i> Sedang (+15)</span>
+        <span><i class="dot case"></i> Kasus (+20)</span>
+        <span><i class="dot upgrade"></i> Optimasi (+2)</span>
+        <span><i class="dot overheat"></i> Deadlock (-2)</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <section class="panel turn-panel">
+        <div class="turn-label">GILIRAN SAAT INI</div>
+        <h2 id="turnName" class="turn-name">Tim 1</h2>
+        <div class="dice-stage">
+          <div id="diceBox" class="dice-box">🎲</div>
+        </div>
+        <button id="rollBtn" class="btn-primary" onclick="rollDice()">Lempar Dadu</button>
+      </section>
+
+      <section class="panel">
+        <h3>Skor & Modul Database <span class="pill">Target: 6</span></h3>
+        <div id="teamsList"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Log Aktivitas</h3>
+        <div id="logBox" class="log"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Modal Soal -->
+  <div id="questionModal" class="modal-backdrop">
+    <div class="modal animate-pop">
+      <div class="modal-header">
+        <span id="qBadge" class="badge-lg">MUDAH</span>
+        <span id="timerDisplay" class="timer">30s</span>
+      </div>
+      <div class="timer-bar-wrap">
+        <div id="timerBar" class="timer-bar"></div>
+      </div>
+      <h3 id="qText" class="q-text">Pertanyaan...</h3>
+      <div id="qOptions" class="options"></div>
+    </div>
+  </div>
+
+  <!-- Modal Pilih Komponen -->
+  <div id="partModal" class="modal-backdrop">
+    <div class="modal animate-pop">
+      <div class="modal-icon">🎉</div>
+      <h3 style="text-align:center;">Jawaban Benar!</h3>
+      <p id="partDesc" class="modal-desc">Pilih 1 modul database untuk tim kamu:</p>
+      <div id="partOptions" class="options"></div>
+    </div>
+  </div>
+
+  <!-- Modal Kemenangan -->
+  <div id="winModal" class="modal-backdrop">
+    <div class="modal animate-pop" style="text-align:center;">
+      <div style="font-size:56px; margin-bottom:10px;">🏆</div>
+      <h2 id="winTitle">Permainan Selesai!</h2>
+      <p id="winDesc" class="modal-desc"></p>
+      <button class="btn-primary" onclick="resetGame()" style="margin-top:16px;">Main Lagi</button>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+  <script src="script.js"></script>
+</body>
+</html>
